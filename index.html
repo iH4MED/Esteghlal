@@ -906,7 +906,7 @@ const ACL_TEAMS = {
   nef: { name: 'نفتچی فرغانه', short: 'نفتچی' },
   quw: { name: 'نیروی هوایی عراق', short: 'نیروی هوایی' },
   sad: { name: 'السد قطر', short: 'السد' },
-  pak: { name: 'پختاکور ازبکستان', short: 'پختاکور' },
+  pak: { name: 'پاختاکور ازبکستان', short: 'پاختاکور' },
   tra: { name: 'تراکتور ایران', short: 'تراکتور' },
   ghr: { name: 'الغرافه قطر', short: 'الغرافه' }
 };
@@ -945,7 +945,7 @@ const ACL_MATCHES = [
     scorers: [{ n: 'فلاح', m: '۵۱' }] },
   { id: 'a6', comp: 'acl', md: 6, date: '1405/09/16', time: '21:45', home: true,  opp: 'nef', gf: 1, ga: 1, venue: 'ورزشگاه بین‌المللی بصره', city: 'بصره، عراق', note: 'میزبان در بصره',
     scorers: [{ n: 'آسانی', m: '۷۷' }] },
-  { id: 'a7', comp: 'acl', md: 7, date: '1405/11/19', time: '17:15', home: false, opp: 'pak', gf: null, ga: null, venue: 'ورزشگاه مرکزی پختاکور', city: 'تاشکند، ازبکستان', scorers: [] },
+  { id: 'a7', comp: 'acl', md: 7, date: '1405/11/19', time: '17:15', home: false, opp: 'pak', gf: null, ga: null, venue: 'ورزشگاه مرکزی پاختاکور', city: 'تاشکند، ازبکستان', scorers: [] },
   { id: 'a8', comp: 'acl', md: 8, date: '1405/11/26', time: '21:45', home: true,  opp: 'was', gf: null, ga: null, venue: 'ورزشگاه بین‌المللی بصره', city: 'بصره، عراق', note: 'میزبان در بصره', scorers: [] }
 ];
 
@@ -1232,6 +1232,7 @@ const LIVE_EVENTS = {
   var played = MATCHES.filter(function (m) { return m.played; }).sort(function (a, b) { return b.ts - a.ts; });
   var upcoming = MATCHES.filter(function (m) { return m.ts && !m.played; }).sort(function (a, b) { return a.ts - b.ts; });
   var tbdList = MATCHES.filter(function (m) { return m.tbd; }).sort(function (a, b) { return a.md - b.md; });
+  var allUpcoming = allMatches().filter(function (m) { return m.ts && !m.played; }).sort(function (a, b) { return a.ts - b.ts; });
 
   var aclPlayed = (typeof ACL_MATCHES !== 'undefined' ? ACL_MATCHES : []).filter(function (m) { return m.played; }).sort(function (a, b) { return b.ts - a.ts; });
   var aclUpcoming = (typeof ACL_MATCHES !== 'undefined' ? ACL_MATCHES : []).filter(function (m) { return m.ts && !m.played; }).sort(function (a, b) { return a.ts - b.ts; });
@@ -1572,8 +1573,9 @@ const LIVE_EVENTS = {
   ];
 
   function renderChips() {
-    var upCount = upcoming.length + tbdList.length;
-    var counts = { upcoming: upCount, results: played.length, hazfi: 1 };
+    var allResults = allMatches().filter(function (m) { return m.played; });
+    var upCount = allUpcoming.length + tbdList.length;
+    var counts = { upcoming: upCount, results: allResults.length, hazfi: 1 };
     $('#matchFilters').innerHTML = FILTERS.map(function (f) {
       var c = counts[f.id];
       return '<button class="chip' + (filter === f.id ? ' is-active' : '') + '" type="button" role="tab" aria-selected="' + (filter === f.id) + '" data-filter="' + f.id + '">' +
@@ -1586,9 +1588,10 @@ const LIVE_EVENTS = {
     var heroM = p.m;
     var head = pool(p);
     var html = '';
+    var allResults = allMatches().filter(function (m) { return m.played; }).sort(function (a, b) { return b.ts - a.ts; });
 
     if (filter === 'all') {
-      var up = upcoming.slice();
+      var up = allUpcoming.slice();
       html += secHead('بازی‌های بعدی', up.length);
       html += '<div class="mlist">' + (up.length ? up.map(upcomingCard).join('') : emptyBox('بازی دیگری با تاریخ اعلام‌شده وجود ندارد.')) + '</div>';
       html += secHead('جام حذفی', null);
@@ -1598,10 +1601,10 @@ const LIVE_EVENTS = {
         html += secSub('بر اساس برنامه رفت‌وبرگشت لیگ؛ تاریخ و ساعت بعداً توسط سازمان لیگ اعلام می‌شود.');
         html += '<div class="mlist">' + tbdList.map(tbdCard).join('') + '</div>';
       }
-      html += secHead('نتایج', played.length);
-      html += '<div class="mlist">' + played.map(resultCard).join('') + '</div>';
+      html += secHead('نتایج', allResults.length);
+      html += '<div class="mlist">' + allResults.map(resultCard).join('') + '</div>';
     } else if (filter === 'upcoming') {
-      var up2 = upcoming.slice();
+      var up2 = allUpcoming.slice();
       html += secHead('بازی‌های بعدی', up2.length);
       html += '<div class="mlist">' + (up2.length ? up2.map(upcomingCard).join('') : emptyBox('بازی دیگری با تاریخ اعلام‌شده وجود ندارد.')) + '</div>';
       if (tbdList.length) {
@@ -1610,8 +1613,8 @@ const LIVE_EVENTS = {
         html += '<div class="mlist">' + tbdList.map(tbdCard).join('') + '</div>';
       }
     } else if (filter === 'results') {
-      html += secHead('نتایج استقلال', played.length);
-      html += '<div class="mlist">' + played.map(resultCard).join('') + '</div>';
+      html += secHead('نتایج استقلال', allResults.length);
+      html += '<div class="mlist">' + allResults.map(resultCard).join('') + '</div>';
     } else if (filter === 'hazfi') {
       html += secHead('جام حذفی ۱۴۰۵–۰۶', null);
       html += '<div class="mlist">' + hazfiTeaser() + '</div>';
