@@ -425,7 +425,16 @@ button.trow.expanded{background:var(--row-expand)}
   .sec-title .bar{height:18px;width:5px}
   .sec-count{font-size:12.5px}
   .sec-sub{font-size:12.5px;margin:-4px 2px 12px}
-  #matchList .mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:11px;align-items:stretch}
+  #matchList .mlist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;align-items:stretch}
+  .grid-filler{visibility:hidden}
+  @media (max-width:959px){
+    #matchList .mlist{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid-filler.hide-2col{display:none}
+  }
+  @media (max-width:679px){
+    #matchList .mlist{grid-template-columns:1fr}
+    .grid-filler{display:none}
+  }
   #matchList .mlist > .hz-teaser,#matchList .mlist > .notes{grid-column:1/-1}
   #matchList .match{padding:13px 14px;border-radius:20px;height:100%}
   .m-crest{width:48px;height:48px}
@@ -672,8 +681,8 @@ button.trow.expanded{background:var(--row-expand)}
 
   <main id="main">
     <section class="tab-panel" id="panel-matches" role="tabpanel" aria-labelledby="tab-matches" tabindex="-1">
-      <div id="heroSlot"></div>
       <div id="liveSlot"></div>
+      <div id="heroSlot"></div>
       <div class="chips" id="matchFilters" role="tablist" aria-label="فیلتر بازی‌ها"></div>
       <div id="matchList"></div>
     </section>
@@ -1592,29 +1601,46 @@ const LIVE_EVENTS = {
 
     if (filter === 'all') {
       var up = allUpcoming.slice();
-      html += secHead('بازی‌های بعدی', up.length);
-      html += '<div class="mlist">' + (up.length ? up.map(upcomingCard).join('') : emptyBox('بازی دیگری با تاریخ اعلام‌شده وجود ندارد.')) + '</div>';
+      var extraTbd = [];
+      // Keep upcoming rows full (3 columns on desktop): 9 or 12 items
+      if (up.length === 11 && tbdList.length > 0) { extraTbd = tbdList.slice(0, 1); }
+      var upShown = up.concat(extraTbd);
+      var restTbd = tbdList.slice(extraTbd.length);
+      html += secHead('بازی‌های بعدی', upShown.length);
+      html += '<div class="mlist">' + (upShown.length ? upShown.map(function(m){ return m.tbd ? tbdCard(m) : upcomingCard(m); }).join('') : emptyBox('بازی دیگری با تاریخ اعلام‌شده وجود ندارد.')) + '</div>';
       html += secHead('جام حذفی', null);
       html += '<div class="mlist">' + hazfiTeaser() + '</div>';
-      if (tbdList.length) {
-        html += secHead('تاریخ اعلام‌نشده', tbdList.length);
+      if (restTbd.length) {
+        html += secHead('تاریخ اعلام‌نشده', restTbd.length);
         html += secSub('بر اساس برنامه رفت‌وبرگشت لیگ؛ تاریخ و ساعت بعداً توسط سازمان لیگ اعلام می‌شود.');
-        html += '<div class="mlist">' + tbdList.map(tbdCard).join('') + '</div>';
+        var tbdHtml = restTbd.map(tbdCard).join('');
+        if (restTbd.length % 3 !== 0) { for (var fi = 0; fi < (3 - (restTbd.length % 3)); fi++) tbdHtml += '<div class="match is-tbd grid-filler hide-2col" aria-hidden="true"></div>'; }
+        html += '<div class="mlist">' + tbdHtml + '</div>';
       }
       html += secHead('نتایج', allResults.length);
-      html += '<div class="mlist">' + allResults.map(resultCard).join('') + '</div>';
+      var resHtml = allResults.map(resultCard).join('');
+      if (allResults.length % 3 !== 0) { for (var fr = 0; fr < (3 - (allResults.length % 3)); fr++) resHtml += '<div class="match is-tbd grid-filler hide-2col" aria-hidden="true"></div>'; }
+      html += '<div class="mlist">' + resHtml + '</div>';
     } else if (filter === 'upcoming') {
       var up2 = allUpcoming.slice();
-      html += secHead('بازی‌های بعدی', up2.length);
-      html += '<div class="mlist">' + (up2.length ? up2.map(upcomingCard).join('') : emptyBox('بازی دیگری با تاریخ اعلام‌شده وجود ندارد.')) + '</div>';
-      if (tbdList.length) {
-        html += secHead('تاریخ اعلام‌نشده', tbdList.length);
+      var extraTbd2 = [];
+      if (up2.length === 11 && tbdList.length > 0) { extraTbd2 = tbdList.slice(0, 1); }
+      var upShown2 = up2.concat(extraTbd2);
+      var restTbd2 = tbdList.slice(extraTbd2.length);
+      html += secHead('بازی‌های بعدی', upShown2.length);
+      html += '<div class="mlist">' + (upShown2.length ? upShown2.map(function(m){ return m.tbd ? tbdCard(m) : upcomingCard(m); }).join('') : emptyBox('بازی دیگری با تاریخ اعلام‌شده وجود ندارد.')) + '</div>';
+      if (restTbd2.length) {
+        html += secHead('تاریخ اعلام‌نشده', restTbd2.length);
         html += secSub('بر اساس برنامه رفت‌وبرگشت لیگ؛ تاریخ و ساعت بعداً توسط سازمان لیگ اعلام می‌شود.');
-        html += '<div class="mlist">' + tbdList.map(tbdCard).join('') + '</div>';
+        var tbdHtml2 = restTbd2.map(tbdCard).join('');
+        if (restTbd2.length % 3 !== 0) { for (var fi2 = 0; fi2 < (3 - (restTbd2.length % 3)); fi2++) tbdHtml2 += '<div class="match is-tbd grid-filler hide-2col" aria-hidden="true"></div>'; }
+        html += '<div class="mlist">' + tbdHtml2 + '</div>';
       }
     } else if (filter === 'results') {
       html += secHead('نتایج استقلال', allResults.length);
-      html += '<div class="mlist">' + allResults.map(resultCard).join('') + '</div>';
+      var resHtml2 = allResults.map(resultCard).join('');
+      if (allResults.length % 3 !== 0) { for (var fr2 = 0; fr2 < (3 - (allResults.length % 3)); fr2++) resHtml2 += '<div class="match is-tbd grid-filler hide-2col" aria-hidden="true"></div>'; }
+      html += '<div class="mlist">' + resHtml2 + '</div>';
     } else if (filter === 'hazfi') {
       html += secHead('جام حذفی ۱۴۰۵–۰۶', null);
       html += '<div class="mlist">' + hazfiTeaser() + '</div>';
@@ -1707,8 +1733,15 @@ const LIVE_EVENTS = {
     var slot = document.getElementById('liveSlot');
     if (!slot) return;
     var m = pickLiveMatch();
-    if (!m) { slot.innerHTML = ''; return; }
+    if (!m) { slot.innerHTML = ''; slot.style.display = 'none'; return; }
     var st = liveState(m);
+    // Only show live report when a match is actually in progress
+    if (!st || (st.mode !== 'live' && st.mode !== 'live-note')) {
+      slot.innerHTML = '';
+      slot.style.display = 'none';
+      return;
+    }
+    slot.style.display = '';
     var events = st.events || [];
     var now = Date.now();
     var isFutureNoData = (st.mode === 'upcoming' && events.length === 0);
